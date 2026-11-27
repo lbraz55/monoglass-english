@@ -1,5 +1,5 @@
 // Offline-first service worker: precache the whole app, serve cache-first.
-const CACHE = 'monoglass-v4';
+const CACHE = 'monoglass-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/essay-engine.js',
   './js/focus-audio.js',
   './js/focus-ui.js',
+  './js/text-norm.js',
   './data/questions.json',
   './data/essay.json',
   './icons/icon.svg',

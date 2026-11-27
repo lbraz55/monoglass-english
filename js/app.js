@@ -158,7 +158,7 @@ function startRetry(missedQuestions) {
 function startSession(questions, sessionMode) {
   mode = 'cards';
   S = { mode: sessionMode, questions, index: 0, streak: 0, best: 0, score: 0, shownScore: 0, results: [], answered: false, finished: false, gateTimer: 0,
-        toClear: questions.length, cleared: new Set() };
+        toClear: questions.length, cleared: new Set(), readPassages: new Set() };
   els.name.textContent = `Hi, ${state.name}`;
   els.progress.style.setProperty('--n', questions.length);
   els.progress.setAttribute('aria-valuemax', questions.length);
@@ -232,18 +232,50 @@ function frame(q, bodyHTML) {
         : `<span class="qnum">${S.index + 1}<small>/${total}</small></span>`}
     </div>
     <div class="card-body">
+      ${passageHTML(q)}
       ${bodyHTML}
       <div class="fb-slot" aria-live="polite"></div>
     </div>`);
+}
+
+function passageHTML(q) {
+  const p = q.passageId && bank.passages[q.passageId];
+  if (!p) return '';
+  const again = S.readPassages.has(p.id);
+  return `
+    <section class="passage" aria-label="Reading passage">
+      <div class="passage-head"><span class="eyebrow">${again ? 'Read again' : 'Read the text'}</span><span class="passage-wc">${p.words || wordCount(p.text)} words</span></div>
+      <h3>${escapeHTML(p.title)}</h3>
+      <p>${escapeHTML(p.text)}</p>
+    </section>`;
+}
+
+const idkHTML = `<button class="btn idk-btn" type="button" data-idk data-gate aria-disabled="true" title="Shortcut: ?">I don't know</button>`;
+
+/** "I don't know": reveal the answer, log it for review, reset the streak gently, let the user move on. */
+function bindIDK(card, q, reveal) {
+  $('[data-idk]', card).addEventListener('click', () => {
+    if (S.answered || gateBlocked(card)) return;
+    $$('[data-gate]', card).forEach((x) => x.setAttribute('aria-disabled', 'true'));
+    $('[data-idk]', card).classList.add('hidden');
+    const { expected, html } = reveal();
+    record(card, q, false, "I don't know", expected, 'Skipped with “I don’t know”', true);
+    showFeedback(card, { ok: false, kind: 'idk', title: 'No problem — here is the answer', html });
+  });
 }
 
 const gateHTML = `<div class="gate" aria-hidden="true"><div class="gate-bar"><i></i></div><span class="gate-label"></span></div>`;
 const blankify = (s) => escapeHTML(s).replace(/_{2,}/g, '<span class="blank"></span>');
 
 /** Anti-speed-tap: interactive controls stay locked for a time proportional to the reading length. */
-function armGate(card, text) {
-  const words = wordCount(text);
-  const ms = reduceMotion ? 600 : Math.round(Math.min(4200, Math.max(900, 300 + words * 140)));
+function armGate(card, text, q) {
+  const p = q?.passageId && bank.passages[q.passageId];
+  const fresh = p && !S.readPassages.has(p.id);
+  const words = wordCount(text) + (fresh ? wordCount(p.text) : 0);
+  if (p) S.readPassages.add(p.id);
+  const ms = reduceMotion ? 600
+    : fresh ? Math.round(Math.min(8000, Math.max(1500, 300 + words * 55)))   // a long text: ~55 ms per word, max 8 s
+    : Math.round(Math.min(4200, Math.max(900, 300 + words * 140)));
   card.style.setProperty('--gate-ms', `${ms}ms`);
   const label = $('.gate-label', card);
   label.textContent = `Read first · ${words} words`;
@@ -264,20 +296,21 @@ function gateBlocked(card) {
   return true;
 }
 
-function showFeedback(card, { ok, title, html, pts }) {
+function showFeedback(card, { ok, title, html, pts, kind }) {
   const isLast = S.index === S.questions.length - 1;
   const slot = $('.fb-slot', card);
   slot.innerHTML = `
-    <div class="feedback ${ok ? 'ok' : 'no'}">
+    <div class="feedback ${ok ? 'ok' : kind === 'idk' ? 'idk' : 'no'}">
       <div class="fb-head">
-        <span class="fb-icon" aria-hidden="true">${ok ? '✓' : '✕'}</span>
+        <span class="fb-icon" aria-hidden="true">${ok ? '✓' : kind === 'idk' ? '?' : '✕'}</span>
         <strong>${title}</strong>
         ${ok && pts ? `<span class="fb-pts">+${pts}</span>` : ''}
       </div>
       <div class="fb-text">${html}</div>
       ${S.mode === 'drill' ? (ok
         ? `<p class="requeue">✓ Cleared — ${S.cleared.size} of ${S.toClear} done.</p>`
-        : '<p class="requeue">↻ This one comes back at the end. Get it right to clear it.</p>') : ''}
+        : '<p class="requeue">↻ This one comes back at the end. Get it right to clear it.</p>')
+        : kind === 'idk' ? '<p class="requeue">Saved to Review Mistakes — you can practice it at the end of the session.</p>' : ''}
     </div>
     <button class="btn btn-primary next-btn" type="button">${isLast ? 'See my results' : 'Next card'} <span aria-hidden="true">↑</span></button>
     <p class="swipe-hint">swipe up · scroll · or press Enter</p>`;
@@ -288,9 +321,10 @@ function showFeedback(card, { ok, title, html, pts }) {
   });
 }
 
-function record(card, q, ok, given, expected, note = '') {
+function record(card, q, ok, given, expected, note = '', soft = false) {
   S.answered = true;
   card.classList.add('answered');
+  $('[data-idk]', card)?.classList.add('hidden');
   S.results.push({ q, ok, given, expected, note });
   state.seen[q.id] = (state.seen[q.id] || 0) + 1;
   state.lastSeen[q.id] = state.sessionNo;
@@ -311,6 +345,9 @@ function record(card, q, ok, given, expected, note = '') {
     floatText(`+${pts}`);
     bump(els.combo, 'bump');
     if (S.streak % 5 === 0) setTimeout(() => comboBurst(S.streak), 250);
+  } else if (soft) {
+    S.streak = 0;            // gentle: streak resets, but no thud, shake or dark flash
+    sfx.reveal();
   } else {
     if (S.streak >= 2) bump(els.combo, 'break');
     S.streak = 0;
@@ -335,8 +372,9 @@ function cardMC(q) {
         <button class="btn opt" type="button" data-k="${k}" data-gate aria-disabled="true">
           <kbd>${'ABCD'[k]}</kbd><span>${escapeHTML(o)}</span>
         </button>`).join('')}
-    </div>`);
-  armGate(card, `${q.prompt} ${q.options.join(' ')}`);
+    </div>
+    ${idkHTML}`);
+  armGate(card, `${q.prompt} ${q.options.join(' ')}`, q);
   $$('.opt', card).forEach((b) => b.addEventListener('click', () => {
     if (S.answered || gateBlocked(card)) return;
     const k = Number(b.dataset.k);
@@ -352,6 +390,10 @@ function cardMC(q) {
       html: q.explanation
     });
   }));
+  bindIDK(card, q, () => {
+    $$('.opt', card).forEach((x, j) => { x.setAttribute('aria-disabled', 'true'); x.classList.add(j === q.answer ? 'correct' : 'dim'); });
+    return { expected: q.options[q.answer], html: `<p>Answer: <b>${escapeHTML(q.options[q.answer])}</b></p>${q.explanation}` };
+  });
   return card;
 }
 
@@ -364,8 +406,9 @@ function cardTF(q) {
     <div class="options tf">
       <button class="btn opt tf-btn" type="button" data-k="0" data-gate aria-disabled="true"><kbd>T</kbd><span>True</span></button>
       <button class="btn opt tf-btn" type="button" data-k="1" data-gate aria-disabled="true"><kbd>F</kbd><span>False</span></button>
-    </div>`);
-  armGate(card, q.statement);
+    </div>
+    ${idkHTML}`);
+  armGate(card, q.statement, q);
   $$('.opt', card).forEach((b) => b.addEventListener('click', () => {
     if (S.answered || gateBlocked(card)) return;
     const choice = b.dataset.k === '0';
@@ -382,6 +425,10 @@ function cardTF(q) {
       html: q.explanation
     });
   }));
+  bindIDK(card, q, () => {
+    $$('.opt', card).forEach((x) => { x.setAttribute('aria-disabled', 'true'); x.classList.add((x.dataset.k === '0') === q.answer ? 'correct' : 'dim'); });
+    return { expected: q.answer ? 'True' : 'False', html: q.explanation };
+  });
   return card;
 }
 
@@ -397,11 +444,14 @@ function cardJY(q) {
     <div class="jy-box">
       <label class="sr-only" for="jy-${q.id}">Your explanation</label>
       <textarea id="jy-${q.id}" class="field area" rows="4" maxlength="600" spellcheck="true"
-        placeholder="Explain why in English (at least 5 words)…"></textarea>
+        placeholder="Explain the rule in your own words (at least ${q.minWords || 4} words)…"></textarea>
       <div class="jy-meta"><span class="wc">0 words</span><span class="err" role="alert"></span></div>
     </div>
-    <button class="btn btn-primary submit" type="button" data-gate aria-disabled="true">Submit explanation</button>`);
-  armGate(card, `${q.sentence} Is this sentence correct or incorrect? Choose, then explain.`);
+    <div class="jy-actions">
+      <button class="btn btn-primary submit" type="button" data-gate aria-disabled="true">Submit explanation</button>
+      ${idkHTML}
+    </div>`);
+  armGate(card, `${q.sentence} Is this sentence correct or incorrect? Choose, then explain.`, q);
 
   let verdict = null;
   let langFlag = false;
@@ -420,7 +470,7 @@ function cardJY(q) {
   ta.addEventListener('input', () => {
     const n = wordCount(ta.value);
     wc.textContent = `${n} word${n === 1 ? '' : 's'}`;
-    wc.classList.toggle('ok', n >= 5);
+    wc.classList.toggle('ok', n >= (q.minWords || 4));
     const pt = detectPortuguese(ta.value);
     if (pt && !langFlag) reject(PT_MESSAGE);           // immediate feedback while typing
     else if (!pt && langFlag) err.textContent = '';
@@ -446,17 +496,17 @@ function cardJY(q) {
     err.textContent = '';
     ta.readOnly = true;
     $$('[data-gate]', card).forEach((x) => x.setAttribute('aria-disabled', 'true'));
-    $('.submit', card).classList.add('hidden');
+    $('.jy-actions', card).classList.add('hidden');
 
     const pts = record(card, q, res.pass,
       `${verdict ? 'Correct' : 'Incorrect'} — “${ta.value.trim()}”`,
       `The sentence is ${q.correct ? 'correct' : 'incorrect'}.`,
-      res.pass ? '' : !res.verdictOk ? 'Wrong verdict'
-        : `Incomplete explanation — ${res.hits}/${res.total} key concepts (needed ${res.need})`);
+      res.pass ? '' : !res.verdictOk ? 'Wrong verdict' : 'No grammar rule recognized in the explanation');
 
-    const title = res.pass ? 'Great explanation!'
+    const title = res.level === 'full' ? 'Great explanation!'
+      : res.pass ? 'Accepted — nice explanation!'
       : !res.verdictOk ? `The sentence is actually ${q.correct ? 'correct' : 'incorrect'}`
-      : 'Right verdict — name the key rule';
+      : 'Right verdict — now name the rule';
     const dots = res.matched.map((m) => `<i class="${m ? 'on' : ''}"></i>`).join('');
     showFeedback(card, {
       ok: res.pass, pts, title,
@@ -474,9 +524,26 @@ function cardJY(q) {
           </section>
         </div>
         <div class="concepts"><span class="dots">${dots}</span>
-          Key concepts matched: <b>${res.hits}/${res.total}</b> <span class="muted">(need ${res.need})</span></div>
-        <p class="legend"><mark class="hit">matched</mark> <mark class="miss">missed</mark></p>`
+          Key concepts recognized: <b>${res.hits}/${res.total}</b>${res.topicHits.length ? ` <span class="muted">· related terms: ${res.topicHits.map(escapeHTML).join(', ')}</span>` : ''}</div>
+        ${res.tip ? `<p class="tip"><b>Tip</b> ${escapeHTML(res.tip)}</p>` : ''}
+        <p class="legend"><mark class="hit">recognized</mark> <mark class="rel">related term</mark> <mark class="miss">could add</mark></p>`
     });
+  });
+  bindIDK(card, q, () => {
+    ta.readOnly = true;
+    $('.jy-actions', card).classList.add('hidden');
+    err.textContent = '';
+    return {
+      expected: `The sentence is ${q.correct ? 'correct' : 'incorrect'}.`,
+      html: `
+        <div class="compare single">
+          <section class="pane model">
+            <h4>Model Explanation</h4>
+            <p class="pane-verdict">Sentence is: <b>${q.correct ? 'Correct' : 'Incorrect'}</b></p>
+            <p>${escapeHTML(q.model)}</p>
+          </section>
+        </div>`
+    };
   });
   return card;
 }
@@ -674,7 +741,7 @@ function mistakeHTML(r) {
   const given = r.given.length > 220 ? `${r.given.slice(0, 220)}…”` : r.given;
   return `
     <details class="mistake" open>
-      <summary><span class="chip ghost">${TYPE_LABEL[q.type]}</span><span class="m-prompt">${blankify(prompt)}</span></summary>
+      <summary><span class="chip ghost">${TYPE_LABEL[q.type]}</span><span class="m-prompt">${q.passageId && bank.passages[q.passageId] ? `<small class="m-src">From “${escapeHTML(bank.passages[q.passageId].title)}”</small>` : ''}${blankify(prompt)}</span></summary>
       <div class="m-body">
         <p class="m-you"><span class="lbl">You</span>${escapeHTML(given)}</p>
         ${r.note ? `<p class="m-note">${escapeHTML(r.note)}</p>` : ''}
@@ -799,6 +866,7 @@ function bindGlobalInput() {
     const q = S.questions[S.index];
     const map = q.type === 'mc' ? { a: 0, b: 1, c: 2, d: 3, 1: 0, 2: 1, 3: 2, 4: 3 }
       : q.type === 'tf' ? { t: 0, f: 1, 1: 0, 2: 1, arrowleft: 0, arrowright: 1 } : {};
+    if (e.key === '?') { $('[data-idk]', card)?.click(); return; }
     if (k in map) $$('.opt', card)[map[k]]?.click();
   });
 

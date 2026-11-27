@@ -6,15 +6,17 @@ export const TOPICS = {
   past: 'Simple Past',
   aux: 'Do / Does Questions',
   freq: 'Adverbs of Frequency',
-  prep: 'In · On · At'
+  prep: 'In · On · At',
+  reading: 'Reading Practice'
 };
 
 export const TYPE_LABEL = { mc: 'Multiple Choice', tf: 'True or False', jy: 'Justify Your Answer' };
 
+// `reading` = how many of the count must be reading-passage questions (guaranteed reading practice).
 export const SESSION_PLAN = [
-  { type: 'mc', key: 'multipleChoice', count: 5 },
-  { type: 'tf', key: 'trueFalse', count: 10 },
-  { type: 'jy', key: 'justify', count: 10 }
+  { type: 'mc', key: 'multipleChoice', count: 5, reading: 1 },
+  { type: 'tf', key: 'trueFalse', count: 10, reading: 2 },
+  { type: 'jy', key: 'justify', count: 10, reading: 1 }
 ];
 
 export async function loadBank() {
@@ -31,6 +33,7 @@ export async function loadBank() {
 export function normalizeBank(raw) {
   const list = (a, b) => [...(raw[a] || []), ...(raw[b] || [])];
   return {
+    passages: Object.fromEntries((raw.passages || []).map((p) => [p.id, p])),
     multipleChoice: list('multipleChoice', 'multiple_choice'),
     trueFalse: list('trueFalse', 'true_or_false'),
     justify: (raw.justify || []).map((q) => ({
@@ -95,11 +98,23 @@ export function prepare(src, type) {
   return q;
 }
 
-/** Always exactly 25 cards: 5 multiple choice → 10 true/false → 10 justify, sampled from the whole bank. */
+/**
+ * Always exactly 25 cards: 5 multiple choice → 10 true/false → 10 justify, sampled from the whole bank.
+ * Each format reserves a few reading-passage questions; reading cards come first within their format
+ * so the passage is read before the grammar-only cards.
+ */
 export function buildDaily(bank, history) {
   const h = { seen: {}, lastSeen: {}, missed: {}, sessionNo: 0, ...history };
-  return SESSION_PLAN.flatMap(({ type, key, count }) =>
-    pickBalanced(bank[key], count, h).map((q) => prepare(q, type)));
+  return SESSION_PLAN.flatMap(({ type, key, count, reading }) => {
+    const pool = bank[key];
+    const readingPool = pool.filter((q) => q.passageId);
+    const r = Math.min(reading || 0, readingPool.length);
+    const picked = [
+      ...pickBalanced(readingPool, r, h),
+      ...pickBalanced(pool.filter((q) => !q.passageId), count - r, h)
+    ];
+    return picked.map((q) => prepare(q, type));
+  });
 }
 
 export function buildDrill(mistakes) {

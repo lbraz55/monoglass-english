@@ -8,8 +8,12 @@ let sfxListener = null;
 
 export function setEnabled(v) { enabled = !!v; }
 
-/** Called every time a sound effect plays (the focus soundscape uses it to duck). */
+/**
+ * Called when an answer-feedback sound plays (chime, thud, milestone, fanfare) so the focus soundscape
+ * can duck. UI clicks and ticks do NOT duck — otherwise every card change would dip the background.
+ */
 export function onSfx(fn) { sfxListener = fn; }
+const feedback = () => { if (enabled && sfxListener) sfxListener(); };
 
 /** The shared AudioContext (created on demand). Sound effects and the focus soundscape both use it. */
 export function context() {
@@ -30,9 +34,7 @@ export function context() {
 
 function ac() {
   if (!enabled) return null;
-  const c = context();
-  if (c && sfxListener) sfxListener();
-  return c;
+  return context();
 }
 
 function noiseBuffer(c) {
@@ -90,6 +92,7 @@ export function tick() {
 /** Ascending chime; pitch climbs with the combo level. */
 export function chime(level = 1) {
   const c = ac(); if (!c) return;
+  feedback();
   const semis = Math.min(Math.max(level - 1, 0), 12);
   const base = 523.25 * Math.pow(2, semis / 12);
   [0, 4, 7, 12].forEach((n, i) => {
@@ -102,6 +105,7 @@ export function chime(level = 1) {
 /** Low thud for mistakes. */
 export function thud() {
   const c = ac(); if (!c) return;
+  feedback();
   tone(c, { freq: 140, to: 40, dur: 0.38, gain: 0.6 });
   tone(c, { freq: 72, type: 'triangle', dur: 0.26, gain: 0.18 });
   noise(c, { type: 'lowpass', freq: 240, q: 0.7, dur: 0.14, gain: 0.45 });
@@ -117,6 +121,7 @@ export function buzz() {
 /** Combo milestone shimmer. */
 export function milestone() {
   const c = ac(); if (!c) return;
+  feedback();
   [0, 7, 12, 19, 24].forEach((n, i) => {
     tone(c, { freq: 659.25 * Math.pow(2, n / 12), t: i * 0.045, dur: 0.4, gain: 0.07, type: 'triangle' });
   });
@@ -126,9 +131,18 @@ export function milestone() {
 /** Rank unlocked fanfare. */
 export function unlock() {
   const c = ac(); if (!c) return;
+  feedback();
   [0, 4, 7, 11, 12, 16, 19, 24].forEach((n, i) => {
     const f = 392 * Math.pow(2, n / 12);
     tone(c, { freq: f, t: i * 0.075, dur: 0.7, gain: 0.1 });
     tone(c, { freq: f * 2, t: i * 0.075, dur: 0.35, gain: 0.025, type: 'triangle' });
   });
+}
+
+/** Soft two-note "reveal" for "I don't know": no penalty sound, just a gentle cue. */
+export function reveal() {
+  const c = ac(); if (!c) return;
+  feedback();
+  tone(c, { freq: 659.25, dur: 0.35, gain: 0.07, type: 'triangle' });
+  tone(c, { freq: 493.88, t: 0.12, dur: 0.5, gain: 0.07, type: 'triangle' });
 }

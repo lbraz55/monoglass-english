@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "multipleChoice": [
     {
       "id": "mc-fam-1",
@@ -351,6 +351,96 @@
       ],
       "answer": 0,
       "explanation": "Use <b>at</b> for exact times of the day: at noon, at midnight, at 1 p.m."
+    },
+    {
+      "id": "mc-rd-1",
+      "topic": "reading",
+      "grammar": "present3",
+      "passageId": "p-routine",
+      "prompt": "According to the text, why does Maya always leave home early?",
+      "options": [
+        "Because the bus is often late.",
+        "Because her shift starts at five.",
+        "Because she goes to yoga first.",
+        "Because she has lunch at home."
+      ],
+      "answer": 0,
+      "explanation": "The text says: “The bus is <b>often late</b>, so she <b>always leaves</b> home early.”"
+    },
+    {
+      "id": "mc-rd-2",
+      "topic": "reading",
+      "grammar": "family",
+      "passageId": "p-family",
+      "prompt": "Who is Ana to Grandma Rosa?",
+      "options": [
+        "her daughter-in-law",
+        "her daughter",
+        "her niece",
+        "her sister-in-law"
+      ],
+      "answer": 0,
+      "explanation": "Ana is married to Paulo, Rosa's son. The wife of your son is your <b>daughter-in-law</b>."
+    },
+    {
+      "id": "mc-rd-3",
+      "topic": "reading",
+      "grammar": "past",
+      "passageId": "p-past",
+      "prompt": "What did Sara bring to Daniel's apartment?",
+      "options": [
+        "a chocolate cake",
+        "a plate of pasta",
+        "a board game",
+        "an old movie"
+      ],
+      "answer": 0,
+      "explanation": "“His friend Sara <b>brought</b> a chocolate cake.” Daniel cooked the pasta."
+    },
+    {
+      "id": "mc-rd-4",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-schedule",
+      "prompt": "When does the conversation club meet?",
+      "options": [
+        "on Fridays at 6 p.m.",
+        "on Mondays at 9 a.m.",
+        "on Saturdays in the morning",
+        "in July in the afternoon"
+      ],
+      "answer": 0,
+      "explanation": "“<b>On</b> Fridays, there is a conversation club <b>at</b> 6 p.m.” — <b>on</b> + day, <b>at</b> + clock time."
+    },
+    {
+      "id": "mc-rd-5",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-places",
+      "prompt": "Where is the market in Puerto Claro?",
+      "options": [
+        "in the main square",
+        "on a hill",
+        "on Sea Street",
+        "near the university"
+      ],
+      "answer": 0,
+      "explanation": "“The market is <b>in</b> the main square.” The church is on a hill, and the bookshop is on Sea Street."
+    },
+    {
+      "id": "mc-rd-6",
+      "topic": "reading",
+      "grammar": "aux",
+      "passageId": "p-questions",
+      "prompt": "Why does Omar get up at 6 a.m. on weekdays?",
+      "options": [
+        "Because he works at a gym.",
+        "Because he makes pancakes.",
+        "Because his girlfriend visits.",
+        "Because Jake plays the drums."
+      ],
+      "answer": 0,
+      "explanation": "“He gets up at 6 a.m. on weekdays <b>because he works at a gym</b>.”"
     }
   ],
   "trueFalse": [
@@ -721,6 +811,126 @@
       "statement": "There is a picture at the wall.",
       "answer": false,
       "explanation": "Incorrect. Use <b>on</b> for surfaces: There is a picture <b>on</b> the wall."
+    },
+    {
+      "id": "tf-rd-1",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-routine",
+      "kind": "rule",
+      "statement": "According to the text, Maya has lunch at home at noon.",
+      "answer": false,
+      "explanation": "False. She has lunch at noon <b>in the hospital cafeteria</b>."
+    },
+    {
+      "id": "tf-rd-2",
+      "topic": "reading",
+      "grammar": "freq",
+      "passageId": "p-routine",
+      "kind": "rule",
+      "statement": "In “She is usually in bed by ten,” the adverb “usually” is correctly placed after the verb “to be”.",
+      "answer": true,
+      "explanation": "True. Adverbs of frequency go <b>after “to be”</b> (is usually) and <b>before main verbs</b> (usually drinks)."
+    },
+    {
+      "id": "tf-rd-3",
+      "topic": "reading",
+      "grammar": "family",
+      "passageId": "p-family",
+      "kind": "rule",
+      "statement": "Leo and Theo are Marta's nephews.",
+      "answer": true,
+      "explanation": "True. Marta is Paulo's sister, so Paulo's sons are her <b>nephews</b>."
+    },
+    {
+      "id": "tf-rd-4",
+      "topic": "reading",
+      "grammar": "family",
+      "passageId": "p-family",
+      "kind": "rule",
+      "statement": "Bia is Leo's sister.",
+      "answer": false,
+      "explanation": "False. Bia is Lucas's daughter, and Lucas is Leo's uncle, so Bia is Leo's <b>cousin</b>."
+    },
+    {
+      "id": "tf-rd-5",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-past",
+      "kind": "rule",
+      "statement": "The friends went for a walk in the park in the morning.",
+      "answer": false,
+      "explanation": "False. They went for a walk <b>in the evening</b>, after the rain stopped."
+    },
+    {
+      "id": "tf-rd-6",
+      "topic": "reading",
+      "grammar": "past",
+      "passageId": "p-past",
+      "kind": "rule",
+      "statement": "In the text, “brought” is the past form of “bring”, and it stays the same with he, she or they.",
+      "answer": true,
+      "explanation": "True. <b>bring → brought</b> is irregular, and the Simple Past has <b>one form for every subject</b>."
+    },
+    {
+      "id": "tf-rd-7",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-schedule",
+      "kind": "rule",
+      "statement": "According to the timetable, intermediate classes are in the morning.",
+      "answer": false,
+      "explanation": "False. Intermediate students study on Tuesdays and Thursdays <b>in the afternoon</b>."
+    },
+    {
+      "id": "tf-rd-8",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-schedule",
+      "kind": "rule",
+      "statement": "In “The new term starts on September 2nd,” the preposition “on” is correct with a specific date.",
+      "answer": true,
+      "explanation": "True. Use <b>on</b> with specific dates and days; use <b>in</b> with a month alone (in September)."
+    },
+    {
+      "id": "tf-rd-9",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-places",
+      "kind": "rule",
+      "statement": "The market in Puerto Claro is open on Sunday mornings.",
+      "answer": false,
+      "explanation": "False. It is open every morning <b>except Sunday</b>."
+    },
+    {
+      "id": "tf-rd-10",
+      "topic": "reading",
+      "grammar": "present3",
+      "passageId": "p-places",
+      "kind": "rule",
+      "statement": "In “Fishermen sell fresh fish,” the verb has no -s because “fishermen” is plural.",
+      "answer": true,
+      "explanation": "True. Plural subjects (they) use the base verb: fishermen <b>sell</b>, tourists <b>buy</b>."
+    },
+    {
+      "id": "tf-rd-11",
+      "topic": "reading",
+      "grammar": "freq",
+      "passageId": "p-questions",
+      "kind": "rule",
+      "statement": "According to the text, Omar's girlfriend visits him very often.",
+      "answer": false,
+      "explanation": "False. She lives in another city, so she <b>rarely</b> visits."
+    },
+    {
+      "id": "tf-rd-12",
+      "topic": "reading",
+      "grammar": "aux",
+      "passageId": "p-questions",
+      "kind": "rule",
+      "statement": "In “Does your girlfriend visit often?”, the verb “visit” is correct because after “does” we use the base form.",
+      "answer": true,
+      "explanation": "True. <b>Does</b> + subject + <b>base verb</b>: Does your girlfriend <b>visit</b>…?"
     }
   ],
   "justify": [
@@ -1265,7 +1475,7 @@
       "topic": "family",
       "sentence": "My mother's sister's husband is my uncle.",
       "correct": true,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "uncle"
@@ -1286,7 +1496,7 @@
       "topic": "present3",
       "sentence": "My father haves a big garden.",
       "correct": false,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "has"
@@ -1310,7 +1520,7 @@
       "topic": "present3",
       "sentence": "She teaches English at a local school.",
       "correct": true,
-      "minWords": 5,
+      "minWords": 4,
       "keywords": [
         [
           "teaches"
@@ -1332,7 +1542,7 @@
       "topic": "past",
       "sentence": "My sister finisheds her homework last night.",
       "correct": false,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "finished"
@@ -1359,7 +1569,7 @@
       "topic": "past",
       "sentence": "They bought a new car last month.",
       "correct": true,
-      "minWords": 5,
+      "minWords": 4,
       "keywords": [
         [
           "bought"
@@ -1379,7 +1589,7 @@
       "topic": "aux",
       "sentence": "Why does your brother always sleep so late?",
       "correct": true,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "does"
@@ -1403,7 +1613,7 @@
       "topic": "aux",
       "sentence": "My parents doesn't eat meat.",
       "correct": false,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "don't",
@@ -1427,7 +1637,7 @@
       "topic": "freq",
       "sentence": "I am usually at the gym after work.",
       "correct": true,
-      "minWords": 5,
+      "minWords": 4,
       "keywords": [
         [
           "after"
@@ -1448,7 +1658,7 @@
       "topic": "freq",
       "sentence": "My grandmother drinks rarely coffee.",
       "correct": false,
-      "minWords": 6,
+      "minWords": 4,
       "keywords": [
         [
           "before"
@@ -1469,7 +1679,7 @@
       "topic": "prep",
       "sentence": "We usually go to the beach in summer.",
       "correct": true,
-      "minWords": 5,
+      "minWords": 4,
       "keywords": [
         [
           "in"
@@ -1486,6 +1696,192 @@
         ]
       ],
       "model": "Correct. We use 'in' for seasons, months and years, which are longer periods of time: in summer, in July, in 2024."
+    },
+    {
+      "id": "jy-rd-1",
+      "topic": "reading",
+      "grammar": "present3",
+      "passageId": "p-routine",
+      "sentence": "Maya never stay up late.",
+      "correct": false,
+      "minWords": 4,
+      "keywords": [
+        [
+          "stays"
+        ],
+        [
+          "third person",
+          "singular"
+        ],
+        [
+          "-s",
+          "add s"
+        ]
+      ],
+      "model": "Incorrect. Maya is third person singular (she), so the verb needs -s: Maya never stays up late. The adverb 'never' is correctly placed before the main verb."
+    },
+    {
+      "id": "jy-rd-2",
+      "topic": "reading",
+      "grammar": "family",
+      "passageId": "p-family",
+      "sentence": "Clara is Grandma Rosa's daughter-in-law.",
+      "correct": true,
+      "minWords": 4,
+      "keywords": [
+        [
+          "in-law",
+          "marriage",
+          "married"
+        ],
+        [
+          "son",
+          "Lucas"
+        ],
+        [
+          "wife",
+          "spouse"
+        ]
+      ],
+      "model": "Correct. Clara is married to Lucas, who is Rosa's son. The wife of your son is your daughter-in-law, so Clara is Rosa's daughter-in-law."
+    },
+    {
+      "id": "jy-rd-3",
+      "topic": "reading",
+      "grammar": "past",
+      "passageId": "p-past",
+      "sentence": "Daniel cooked pasta and Sara bringed a cake.",
+      "correct": false,
+      "minWords": 4,
+      "keywords": [
+        [
+          "brought"
+        ],
+        [
+          "irregular"
+        ],
+        [
+          "bring",
+          "past"
+        ]
+      ],
+      "model": "Incorrect. 'Bring' is an irregular verb, so its Simple Past form is 'brought', not 'bringed'. The past form is the same for every subject: Sara brought a cake."
+    },
+    {
+      "id": "jy-rd-4",
+      "topic": "reading",
+      "grammar": "prep",
+      "passageId": "p-schedule",
+      "sentence": "Beginner classes are in Mondays at 9 a.m.",
+      "correct": false,
+      "minWords": 4,
+      "keywords": [
+        [
+          "on"
+        ],
+        [
+          "day",
+          "Monday"
+        ],
+        [
+          "at",
+          "time",
+          "clock"
+        ]
+      ],
+      "model": "Incorrect. We use 'on' with days of the week: on Mondays. The time is correct with 'at': at 9 a.m. Correct: Beginner classes are on Mondays at 9 a.m."
+    },
+    {
+      "id": "jy-rd-5",
+      "topic": "reading",
+      "grammar": "present3",
+      "passageId": "p-places",
+      "sentence": "Tourists buys local fruit at the market.",
+      "correct": false,
+      "minWords": 4,
+      "keywords": [
+        [
+          "buy"
+        ],
+        [
+          "plural",
+          "they"
+        ],
+        [
+          "no -s",
+          "without s",
+          "base"
+        ]
+      ],
+      "model": "Incorrect. 'Tourists' is plural (they), so the verb has no -s: Tourists buy local fruit at the market. Only he, she and it take -s in the Simple Present."
+    },
+    {
+      "id": "jy-rd-6",
+      "topic": "reading",
+      "grammar": "aux",
+      "passageId": "p-questions",
+      "sentence": "Does Omar cooks very often?",
+      "correct": false,
+      "minWords": 4,
+      "keywords": [
+        [
+          "base",
+          "infinitive"
+        ],
+        [
+          "does"
+        ],
+        [
+          "no -s",
+          "without s",
+          "drop the s"
+        ]
+      ],
+      "model": "Incorrect. In questions with 'does', the main verb stays in the base form without -s: Does Omar cook very often? (The answer in the text: No, he doesn't.)"
+    }
+  ],
+  "passages": [
+    {
+      "id": "p-routine",
+      "title": "Maya's Weekday",
+      "about": "everyday routines",
+      "text": "Maya is a nurse in a busy city hospital. On weekdays, she wakes up at 5:30 a.m. because her shift starts at seven. She usually drinks a cup of black coffee and eats a banana on the way to the bus stop. The bus is often late, so she always leaves home early. At work, she checks on patients, writes reports and helps the doctors. She has lunch at noon in the hospital cafeteria. Maya finishes work at three in the afternoon. In the evening, she sometimes goes to a yoga class, but she never stays up late. She is usually in bed by ten.",
+      "words": 105
+    },
+    {
+      "id": "p-family",
+      "title": "Sunday Lunch with the Silvas",
+      "about": "family",
+      "text": "Every Sunday, the Silva family has lunch at Grandma Rosa's house. Rosa has three children: Paulo, Marta and Lucas. Paulo is married to Ana, so Ana is Rosa's daughter-in-law. Paulo and Ana have twin boys, Leo and Theo. Marta is single, but she loves her nephews and always brings them small gifts. Lucas lives in Portugal with his wife, Clara, and their daughter, Bia. They visit Brazil every December. When they arrive, Leo and Theo are very excited because Bia is their favorite cousin. Grandma Rosa says that her family is her greatest treasure.",
+      "words": 96
+    },
+    {
+      "id": "p-past",
+      "title": "A Rainy Saturday",
+      "about": "past events",
+      "text": "Last Saturday, Daniel planned a picnic with his friends, but the weather changed. When he woke up, it was raining hard. He called his friends and suggested a new plan. They met at Daniel's apartment at eleven o'clock. Daniel cooked pasta, and his friend Sara brought a chocolate cake. After lunch, they played board games and watched an old comedy movie. Nobody felt bored. In the evening, the rain stopped, so they went for a short walk in the park. Daniel said it was one of the best Saturdays of the year, even without the picnic.",
+      "words": 96
+    },
+    {
+      "id": "p-schedule",
+      "title": "The Language School Timetable",
+      "about": "schedules",
+      "text": "The Bright Start Language School opens at 8 a.m. from Monday to Friday. Beginner classes are on Mondays and Wednesdays at 9 a.m. Intermediate students study on Tuesdays and Thursdays in the afternoon. On Fridays, there is a conversation club at 6 p.m. in Room 4. The school is closed on Saturdays and Sundays, but the online library is always open. In July, the school organizes a summer course with extra classes in the morning. The new term starts on September 2nd. Students who want to change their class must talk to the secretary before the end of August.",
+      "words": 99
+    },
+    {
+      "id": "p-places",
+      "title": "A Small Town by the Sea",
+      "about": "places",
+      "text": "Puerto Claro is a small town by the sea. Most people live in white houses near the harbor. The market is in the main square, and it is open every morning except Sunday. Fishermen sell fresh fish at the market, and tourists often buy local fruit there. The church is on a hill, so visitors can see the whole town from its steps. There is a bookshop on Sea Street, next to a tiny cafe. In summer, the beach is full of families, but in winter the town is very quiet. Many students go to university in the capital, but they usually come home for the holidays.",
+      "words": 107
+    },
+    {
+      "id": "p-questions",
+      "title": "Questions for a New Roommate",
+      "about": "questions with do / does",
+      "text": "Jake is moving into a shared apartment, so he writes some questions for his new roommate, Omar. \"Do you get up early? Does your girlfriend visit often? Do you cook at home or eat out?\" Omar answers by message. He gets up at 6 a.m. on weekdays because he works at a gym. He doesn't cook very often, but he makes great pancakes on Sundays. His girlfriend lives in another city, so she rarely visits. Omar also asks Jake a question: \"Do you play any instruments?\" Jake laughs, because he plays the drums every night.",
+      "words": 95
     }
   ]
 }

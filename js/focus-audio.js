@@ -28,6 +28,7 @@ let active = false;      // a quiz session is on screen
 let unlocked = false;    // the browser allowed audio (after a user gesture)
 let playing = false;     // fading in or audible
 let graph = null;
+let graphCount = 0;      // how many times the graph was built (should stay 1 while a session runs)
 let teardownTimer = 0;
 const listeners = new Set();
 
@@ -101,7 +102,9 @@ export function subscribe(fn) {
 
 /** Live gain values, for diagnostics. */
 export function debugLevels() {
-  return graph ? { master: graph.master.gain.value, duck: graph.duck.gain.value, playing } : { playing };
+  return graph
+    ? { graphId: graph.id, builds: graphCount, master: graph.master.gain.value, duck: graph.duck.gain.value, playing }
+    : { builds: graphCount, playing };
 }
 
 /** Briefly lower the soundscape so answer chimes stay crisp. */
@@ -110,8 +113,8 @@ export function duck() {
   const p = graph.duck.gain;
   const t = graph.ctx.currentTime;
   hold(p, t);
-  p.setTargetAtTime(0.3, t, 0.02);
-  p.setTargetAtTime(1, t + 0.35, 0.3);
+  p.setTargetAtTime(0.45, t, 0.03);   // gentle dip under the chime…
+  p.setTargetAtTime(1, t + 0.3, 0.25); // …then back, without touching sources or the master envelope
 }
 
 // ---------------------------------------------------------------- internals
@@ -137,7 +140,11 @@ function reconcile() {
 
 function fadeIn() {
   clearTimeout(teardownTimer);
-  if (!graph) { const c = context(); graph = c ? buildGraph(c, settings.pulse) : null; }
+  if (!graph) {
+    const c = context();
+    graph = c ? buildGraph(c, settings.pulse) : null;
+    if (graph) graph.id = ++graphCount;
+  }
   if (!graph) return;
   playing = true;
   glide(graph.master.gain, Math.max(settings.volume, SILENT), FADE_IN);

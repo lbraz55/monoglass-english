@@ -775,3 +775,36 @@ body:not(.hud-on) .focus-panel { display: none; }
   .m-note { padding-left: 0; }
   .flawless-medal { width: 62px; height: 62px; }
 }
+
+/* =========================================================================
+   Reading passages · I DON'T KNOW · lenient Justify feedback
+   ========================================================================= */
+.passage {
+  padding: 16px 16px 14px; border-radius: 20px;
+  background: rgba(0,0,0,.38);
+  border: 1px solid rgba(255,255,255,.12); border-top-color: rgba(255,255,255,.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.passage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.passage-wc { font-family: var(--mono); font-size: .66rem; color: rgba(255,255,255,.5); }
+.passage h3 { font-size: 1.05rem; margin-bottom: 6px; }
+.passage p { font-size: 1rem; line-height: 1.65; color: rgba(255,255,255,.9); }
+
+.idk-btn {
+  justify-self: center; align-self: center;
+  padding: 9px 18px; border-radius: 99px; text-align: center;
+  font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  background: transparent; border: 1px dashed rgba(255,255,255,.4); color: rgba(255,255,255,.8);
+}
+.idk-btn:hover:not([aria-disabled="true"]) { background: rgba(255,255,255,.08); border-style: solid; }
+.card-body > .idk-btn { margin-top: -4px; }
+.jy-actions { display: grid; gap: 10px; }
+
+.feedback.idk { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.3); }
+.idk .fb-icon { background: transparent; color: #fff; border: 1.5px dashed #fff; }
+
+.compare.single { grid-template-columns: 1fr; }
+.tip { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border-left: 2px solid #fff; font-size: .86rem; }
+.tip b { font-family: var(--mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; margin-right: 6px; }
+mark.rel { background: rgba(255,255,255,.22); color: #fff; }
+.m-src { display: block; font-size: .7rem; color: rgba(255,255,255,.5); margin-bottom: 2px; }
