@@ -4,10 +4,15 @@ let out = null;
 let noiseBuf = null;
 let enabled = true;
 
+let sfxListener = null;
+
 export function setEnabled(v) { enabled = !!v; }
 
-function ac() {
-  if (!enabled) return null;
+/** Called every time a sound effect plays (the focus soundscape uses it to duck). */
+export function onSfx(fn) { sfxListener = fn; }
+
+/** The shared AudioContext (created on demand). Sound effects and the focus soundscape both use it. */
+export function context() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
@@ -19,8 +24,15 @@ function ac() {
     master.connect(ctx.destination);
     out = comp;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
+}
+
+function ac() {
+  if (!enabled) return null;
+  const c = context();
+  if (c && sfxListener) sfxListener();
+  return c;
 }
 
 function noiseBuffer(c) {

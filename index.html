@@ -34,7 +34,7 @@
     <div class="hud-row">
       <div class="hud-left">
         <span class="hud-name" id="hudName"></span>
-        <span class="hud-q" id="qLabel"></span>
+        <span class="hud-q"><span id="qLabel"></span> · <span class="score" id="score" aria-label="Score">0</span> pts</span>
       </div>
       <div class="combo" id="combo" aria-live="polite">
         <span class="combo-mult" id="comboMult">1x</span>
@@ -42,7 +42,10 @@
         <div class="floats" id="floats"></div>
       </div>
       <div class="hud-right">
-        <span class="score" id="score" aria-label="Score">0</span>
+        <button class="icon-btn focus-btn" id="focusBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
+                aria-controls="focusPanel" aria-label="Focus Audio" title="Focus Audio">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="focus-label">Focus</span>
+        </button>
         <button class="icon-btn" id="essayBtn" type="button" aria-label="Essay Practice" title="Essay Practice">
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
             <path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -59,6 +62,23 @@
       </div>
     </div>
   </header>
+
+  <div class="focus-panel glass" id="focusPanel" role="dialog" aria-label="Focus Audio" hidden>
+    <div class="fp-head">
+      <b>Focus Audio</b>
+      <span class="fp-state" id="fpState" aria-live="polite"></span>
+    </div>
+    <p class="tiny">Brown noise · 14 Hz beta binaural pulse · soft sub-bass. Generated live, fully offline.</p>
+    <button class="btn fp-mute" id="fpMute" type="button" aria-pressed="false">Mute</button>
+    <div class="fp-vol">
+      <label for="fpVol">Volume</label>
+      <output id="fpVolOut" for="fpVol">35%</output>
+    </div>
+    <input class="fp-range" type="range" id="fpVol" min="0" max="60" step="1" value="35" aria-describedby="fpScale">
+    <div class="fp-scale" id="fpScale"><span>0%</span><span>60% Max</span></div>
+    <label class="fp-toggle"><input type="checkbox" id="fpPulse" checked><i aria-hidden="true"></i><span>Ambient pulse</span></label>
+    <p class="tiny">The binaural pulse works best with headphones.</p>
+  </div>
 
   <main class="stage" id="stage"></main>
 

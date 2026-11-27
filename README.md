@@ -29,6 +29,8 @@ The first visit caches every file. After that the app works fully offline.
 | `js/essay.js` | Essay Practice UI: editor, feedback card, checklist, XP reward, history |
 | `js/essay-engine.js` | Offline essay engine: line wrapping, validation, keyword extraction, grammar heuristics, scoring |
 | `data/essay.json` | Essay prompt: topic, instructions, Text 1 and Text 2 |
+| `js/focus-audio.js` | Focus soundscape engine: brown noise, 14 Hz binaural pulse, sub-bass pulse, ducking, fades |
+| `js/focus-ui.js` | Focus Audio pill and panel (mute, volume capped at 60%, ambient pulse toggle) |
 | `sw.js` | Cache-first service worker |
 
 ## Adding questions
@@ -47,6 +49,18 @@ Open it with the pen button in the top bar, or from the end-of-session recap.
 - **Feedback (offline):** structure and paragraphs, topic words used from Text 1, Text 2 and the topic, mechanics checks (lowercase "i", double spaces, punctuation, capitals), and grammar focus checks (he/she/it -s, Simple Past, adverbs of frequency, in/on/at). You get a 0–100 estimate and an annotated copy of your essay.
 - **Saving:** tick the 5-item self-review checklist to save. Saving gives XP and updates your daily essay streak. Essays are stored in localStorage (`monoglass.essays.v1`). The draft autosaves (`monoglass.essayDraft.v1`).
 - **New topic:** edit `data/essay.json` (`topic`, `instructions`, `texts`). The topic keywords are extracted automatically.
+
+## Focus Audio
+
+The equalizer pill in the top bar is visible during quiz sessions. All audio is synthesized live with the Web Audio API; there are no audio files.
+
+- **Sound:** brown noise low-passed at 280 Hz, a binaural beat (200 Hz left, 214 Hz right, giving a 14 Hz beta difference; use headphones), and an optional soft 55 Hz pulse that breathes every 8 s.
+- **Volume:** defaults to 35%. The slider and the engine both cap it at 60%. All gain changes use `setTargetAtTime`, so there are no clicks.
+- **Behaviour:**
+  - It starts on your first tap or key press, as browsers require.
+  - It ducks briefly whenever a sound effect plays.
+  - It fades out on the recap screen, in Essay mode, when muted, or when you switch tabs, and fades back in when you return.
+- **Saved settings:** mute, volume and pulse are saved in `localStorage` (`focus` inside `monoglass.v1`).
 
 ## Controls
 

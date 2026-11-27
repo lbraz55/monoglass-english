@@ -10,7 +10,8 @@ const defaults = () => ({
   daily: { date: '', sessions: 0, bestAcc: 0, drillDone: false, perfect: false },
   dayStreak: 0,
   lastStudyDay: '',
-  essay: { xp: 0, count: 0, streak: 0, lastDay: '' }
+  essay: { xp: 0, count: 0, streak: 0, lastDay: '' },
+  focus: { muted: false, volume: 0.35, pulse: true } // background focus audio (volume capped at 0.60)
 });
 
 export function dayKey(d = new Date()) {
@@ -31,6 +32,7 @@ export const store = {
         stats: { ...base.stats, ...(raw.stats || {}) },
         daily: { ...base.daily, ...(raw.daily || {}) },
         essay: { ...base.essay, ...(raw.essay || {}) },
+        focus: { ...base.focus, ...(raw.focus || {}) },
         seen: { ...(raw.seen || {}) },
         ranks: Array.isArray(raw.ranks) ? raw.ranks : []
       };

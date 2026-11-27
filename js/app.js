@@ -2,6 +2,8 @@ import * as sfx from './audio.js';
 import { store, todayKey, yesterdayKey } from './storage.js';
 import { checkJustify, detectPortuguese, escapeHTML, wordCount, PT_MESSAGE } from './validator.js';
 import { openEssay } from './essay.js';
+import * as focus from './focus-audio.js';
+import { bindFocusUI } from './focus-ui.js';
 import { loadBank, buildDaily, buildDrill, TOPICS, TYPE_LABEL, RANKS, qualifies, rankRequirement } from './session.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -24,6 +26,7 @@ let busy = false;      // true while a card transition runs
 let mode = 'cards';    // 'cards' | 'essay'
 
 sfx.setEnabled(state.sound);
+focus.initFocusAudio(state.focus, (prefs) => { state.focus = prefs; store.save(state); });
 rollDaily();
 init();
 
@@ -31,6 +34,7 @@ init();
 async function init() {
   registerSW();
   bindGlobalInput();
+  bindFocusUI();
   renderSoundBtn();
   try {
     bank = await loadBank();
@@ -94,7 +98,11 @@ function mount(card) {
   return slot;
 }
 
-function setHUD(on) { document.body.classList.toggle('hud-on', on); }
+/** The HUD is visible exactly while a quiz session is on screen, so it also drives the focus soundscape. */
+function setHUD(on) {
+  document.body.classList.toggle('hud-on', on);
+  focus.setActive(on);
+}
 
 // ---------------------------------------------------------------- onboarding
 function renderOnboarding(prefill = '') {
