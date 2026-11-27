@@ -98,7 +98,8 @@ export function checkJustify(text, verdict, q) {
   if (detectPortuguese(clean)) return { error: PT_MESSAGE, kind: 'language' };
   if (verdict === null || verdict === undefined) return { error: 'Choose "Correct" or "Incorrect" first.', kind: 'verdict' };
   const n = wordCount(clean);
-  if (n < 5) return { error: `Too short — write at least 5 words in English (${n}/5).`, kind: 'length' };
+  const min = q.minWords || 5;
+  if (n < min) return { error: `Too short — write at least ${min} words in English (${n}/${min}).`, kind: 'length' };
 
   const matched = q.keywords.map((g) => groupMatches(clean, g));
   const hits = matched.filter(Boolean).length;

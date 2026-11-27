@@ -733,3 +733,45 @@ body:not(.hud-on) .focus-panel { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .focus-btn[data-status="playing"] .eq i { animation: none; transform: scaleY(.7); }
 }
+
+/* =========================================================================
+   Review Mistakes · Retry loop · Flawless Session
+   ========================================================================= */
+.practice-btn { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.05rem; padding: 17px 16px; box-shadow: 0 0 34px rgba(255,255,255,.28); }
+.pill-n { font-family: var(--mono); font-size: .78rem; padding: 2px 9px; border-radius: 99px; background: #000; color: #fff; }
+.actions.top { margin-top: -4px; }
+.retry-tag { font-size: .95rem; }
+.requeue { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.3); font-size: .85rem; font-weight: 650; }
+
+.m-body .m-you { color: rgba(255,255,255,.75); }
+.m-body .m-ans { color: #fff; font-weight: 600; }
+.m-note { font-size: .78rem; font-family: var(--mono); color: rgba(255,255,255,.6); padding-left: 66px; margin-top: -4px; }
+
+.flawless {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 18px; padding: 18px; border-radius: 24px;
+  background: #fff; color: #000;
+  box-shadow: 0 0 60px rgba(255,255,255,.45), inset 0 -10px 30px rgba(0,0,0,.12);
+  animation: unlock 1.2s var(--spring) both;
+}
+.flawless::after { /* sweeping specular glint */
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.85), rgba(255,255,255,0));
+  mix-blend-mode: overlay; animation: glint 3.2s 1.2s ease-in-out infinite;
+}
+@keyframes glint { 0% { transform: translateX(0); } 45%, 100% { transform: translateX(450%); } }
+.flawless-medal {
+  flex: none; width: 74px; height: 74px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: #000; color: #fff; line-height: 1;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 6px #000, 0 10px 30px rgba(0,0,0,.35);
+}
+.flawless-medal span { font-family: var(--mono); font-size: 1.6rem; font-weight: 800; }
+.flawless-medal small { font-family: var(--mono); font-size: .66rem; opacity: .7; }
+.flawless small { display: block; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
+.flawless strong { display: block; font-size: 1.45rem; letter-spacing: -.02em; }
+.flawless em { font-style: normal; font-size: .85rem; opacity: .7; }
+
+@media (max-width: 440px) {
+  .m-note { padding-left: 0; }
+  .flawless-medal { width: 62px; height: 62px; }
+}

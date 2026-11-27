@@ -20,7 +20,26 @@ export const SESSION_PLAN = [
 export async function loadBank() {
   const res = await fetch('./data/questions.json');
   if (!res.ok) throw new Error(`Question bank failed to load (${res.status})`);
-  return res.json();
+  return normalizeBank(await res.json());
+}
+
+/**
+ * Accepts both naming styles, so new questions can be written either way:
+ *   multipleChoice | multiple_choice, trueFalse | true_or_false, justify
+ *   sentence | prompt_en, model | model_explanation_en, minWords | min_words
+ */
+export function normalizeBank(raw) {
+  const list = (a, b) => [...(raw[a] || []), ...(raw[b] || [])];
+  return {
+    multipleChoice: list('multipleChoice', 'multiple_choice'),
+    trueFalse: list('trueFalse', 'true_or_false'),
+    justify: (raw.justify || []).map((q) => ({
+      ...q,
+      sentence: q.sentence ?? q.prompt_en,
+      model: q.model ?? q.model_explanation_en,
+      minWords: q.minWords ?? q.min_words ?? 5
+    }))
+  };
 }
 
 export function shuffle(arr) {
@@ -32,20 +51,35 @@ export function shuffle(arr) {
   return a;
 }
 
-/** Pick n items, favouring the least-seen questions and spreading topics round-robin. */
-function pickBalanced(pool, n, seen) {
-  const byTopic = new Map();
-  for (const q of pool) {
-    if (!byTopic.has(q.topic)) byTopic.set(q.topic, []);
-    byTopic.get(q.topic).push({ q, w: (seen[q.id] || 0) + Math.random() * 0.95 });
-  }
-  const queues = shuffle([...byTopic.values()]).map((list) => list.sort((a, b) => a.w - b.w));
+/**
+ * Priority (higher = picked first):
+ *   never seen → 3 · seen k sessions ago → min(k − 1, 3) · still-open mistake → +3.5 (beats the recency ceiling) · plus a little randomness.
+ */
+export function priority(q, h) {
+  const last = h.lastSeen[q.id];
+  const recency = last === undefined ? (h.seen[q.id] ? 1 : 3) : Math.min(Math.max(h.sessionNo - last - 1, 0), 3);
+  return recency + (h.missed[q.id] ? 3.5 : 0) + Math.random() * 0.9;
+}
+
+/**
+ * Pick n items by priority across the whole pool, with a per-topic cap so a session
+ * still mixes topics (cap = ceil(n / topics) + 1, relaxed only if the pool runs short).
+ */
+function pickBalanced(pool, n, h) {
+  const ranked = pool.map((q) => ({ q, w: priority(q, h) })).sort((a, b) => b.w - a.w);
+  const topics = new Set(pool.map((q) => q.topic)).size || 1;
+  const cap = Math.ceil(n / topics) + 1;
+  const count = {};
   const out = [];
-  while (out.length < n && queues.some((qq) => qq.length)) {
-    for (const qq of queues) {
-      if (out.length >= n) break;
-      if (qq.length) out.push(qq.shift().q);
-    }
+  for (const { q } of ranked) {
+    if (out.length >= n) break;
+    if ((count[q.topic] || 0) >= cap) continue;
+    count[q.topic] = (count[q.topic] || 0) + 1;
+    out.push(q);
+  }
+  for (const { q } of ranked) { // top up if caps left gaps
+    if (out.length >= n) break;
+    if (!out.includes(q)) out.push(q);
   }
   return shuffle(out);
 }
@@ -61,10 +95,11 @@ export function prepare(src, type) {
   return q;
 }
 
-/** 25 cards: 5 multiple choice → 10 true/false → 10 justify. */
-export function buildDaily(bank, seen) {
+/** Always exactly 25 cards: 5 multiple choice → 10 true/false → 10 justify, sampled from the whole bank. */
+export function buildDaily(bank, history) {
+  const h = { seen: {}, lastSeen: {}, missed: {}, sessionNo: 0, ...history };
   return SESSION_PLAN.flatMap(({ type, key, count }) =>
-    pickBalanced(bank[key], count, seen).map((q) => prepare(q, type)));
+    pickBalanced(bank[key], count, h).map((q) => prepare(q, type)));
 }
 
 export function buildDrill(mistakes) {

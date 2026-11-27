@@ -25,7 +25,7 @@ The first visit caches every file. After that the app works fully offline.
 | `js/validator.js` | Justify checks: Portuguese filter, 5-word minimum, keyword groups, highlighting |
 | `js/audio.js` | Web Audio synth: click, tick, chime (pitch rises with the combo), thud, buzz, fanfare |
 | `js/storage.js` | localStorage (name, stats, ranks, daily routine, seen counts) |
-| `data/questions.json` | 82 questions: 22 MC, 36 T/F, 24 Justify across 6 topics |
+| `data/questions.json` | 107 questions: 27 MC, 46 T/F, 34 Justify across 6 topics |
 | `js/essay.js` | Essay Practice UI: editor, feedback card, checklist, XP reward, history |
 | `js/essay-engine.js` | Offline essay engine: line wrapping, validation, keyword extraction, grammar heuristics, scoring |
 | `data/essay.json` | Essay prompt: topic, instructions, Text 1 and Text 2 |
@@ -38,6 +38,22 @@ The first visit caches every file. After that the app works fully offline.
 Edit `data/questions.json`. Each Justify item has `keywords`: a list of **concept groups**, and each group lists synonyms.
 An answer passes when the verdict (Correct/Incorrect) is right **and** at least half of the groups (rounded up) match.
 Phrases of 3 characters or fewer (`at`, `has`, `-es`) must match a whole word. Longer phrases also match as a prefix (`irregular` → `irregularly`).
+
+Justify items can set `minWords` (default 5). The loader also accepts snake_case names: `multiple_choice`, `true_or_false`, `prompt_en`, `model_explanation_en` and `min_words`.
+
+### How a session is picked
+
+Every session is exactly 25 cards: 5 MC, 10 T/F and 10 Justify, sampled from the whole bank.
+
+- **Priority:** a question never seen ranks highest, then questions not seen for longer. A question you missed and haven't cleared yet gets a bonus large enough to come back in the next session (about 97% of the time in tests).
+- **Topic mix:** each topic is capped so a session still mixes subjects.
+- **Stored history:** `lastSeen`, `missed` and `sessionNo` live in `monoglass.v1`.
+
+### Review Mistakes and the retry loop
+
+The session summary lists every miss: wrong MC and T/F answers, plus Justify answers with a wrong verdict or too few key concepts. Each entry shows your answer, the correct answer and the explanation.
+
+**Practice Missed Questions Now** replays only those questions. A wrong answer sends the card to the back of the queue, and the loop ends when every one is cleared. A 25/25 session shows the **Flawless Session** badge instead.
 
 **After any change, bump `CACHE` in `sw.js`** (e.g. `monoglass-v2`). Otherwise installed copies keep serving the old files.
 

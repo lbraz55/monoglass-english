@@ -4,7 +4,7 @@ import { checkJustify, detectPortuguese, escapeHTML, wordCount, PT_MESSAGE } fro
 import { openEssay } from './essay.js';
 import * as focus from './focus-audio.js';
 import { bindFocusUI } from './focus-ui.js';
-import { loadBank, buildDaily, buildDrill, TOPICS, TYPE_LABEL, RANKS, qualifies, rankRequirement } from './session.js';
+import { loadBank, buildDaily, buildDrill, prepare, TOPICS, TYPE_LABEL, RANKS, qualifies, rankRequirement } from './session.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -144,15 +144,25 @@ function renderOnboarding(prefill = '') {
 // ---------------------------------------------------------------- session flow
 function startDaily() {
   rollDaily();
-  startSession(buildDaily(bank, state.seen), 'daily');
+  state.sessionNo++;
+  store.save(state);
+  const { seen, lastSeen, missed, sessionNo } = state;
+  startSession(buildDaily(bank, { seen, lastSeen, missed, sessionNo }), 'daily');
+}
+
+/** Retry loop: only the missed questions; a wrong answer sends the card back to the end of the queue. */
+function startRetry(missedQuestions) {
+  startSession(buildDrill(missedQuestions), 'drill');
 }
 
 function startSession(questions, sessionMode) {
   mode = 'cards';
-  S = { mode: sessionMode, questions, index: 0, streak: 0, best: 0, score: 0, shownScore: 0, results: [], answered: false, finished: false, gateTimer: 0 };
+  S = { mode: sessionMode, questions, index: 0, streak: 0, best: 0, score: 0, shownScore: 0, results: [], answered: false, finished: false, gateTimer: 0,
+        toClear: questions.length, cleared: new Set() };
   els.name.textContent = `Hi, ${state.name}`;
   els.progress.style.setProperty('--n', questions.length);
   els.progress.setAttribute('aria-valuemax', questions.length);
+  els.progress.setAttribute('aria-label', sessionMode === 'drill' ? 'Missed questions cleared' : 'Session progress');
   setHUD(true);
   showQuestion();
 }
@@ -177,11 +187,18 @@ function next() {
 function multiplier() { return Math.min(Math.max(S.streak, 1), 10); }
 
 function updateHUD() {
-  const total = S.questions.length;
-  const done = S.index + (S.answered ? 1 : 0);
-  els.fill.style.width = `${(done / total) * 100}%`;
-  els.progress.setAttribute('aria-valuenow', done);
-  els.qlabel.textContent = `${Math.min(S.index + 1, total)} / ${total}`;
+  if (S.mode === 'drill') {
+    const n = S.cleared.size;
+    els.fill.style.width = `${(n / S.toClear) * 100}%`;
+    els.progress.setAttribute('aria-valuenow', n);
+    els.qlabel.textContent = `Retry · ${n}/${S.toClear} cleared`;
+  } else {
+    const total = S.questions.length;
+    const done = S.index + (S.answered ? 1 : 0);
+    els.fill.style.width = `${(done / total) * 100}%`;
+    els.progress.setAttribute('aria-valuenow', done);
+    els.qlabel.textContent = `${Math.min(S.index + 1, total)} / ${total}`;
+  }
   els.mult.textContent = `${multiplier()}x`;
   document.documentElement.style.setProperty('--glow', Math.min(S.streak / 10, 1).toFixed(2));
   els.combo.classList.toggle('hot', S.streak >= 5);
@@ -210,7 +227,9 @@ function frame(q, bodyHTML) {
     <div class="card-top">
       <span class="chip">${TYPE_LABEL[q.type]}</span>
       <span class="chip ghost">${TOPICS[q.topic] || ''}</span>
-      <span class="qnum">${S.index + 1}<small>/${total}</small></span>
+      ${S.mode === 'drill'
+        ? '<span class="qnum retry-tag">↻ <small>Retry</small></span>'
+        : `<span class="qnum">${S.index + 1}<small>/${total}</small></span>`}
     </div>
     <div class="card-body">
       ${bodyHTML}
@@ -256,6 +275,9 @@ function showFeedback(card, { ok, title, html, pts }) {
         ${ok && pts ? `<span class="fb-pts">+${pts}</span>` : ''}
       </div>
       <div class="fb-text">${html}</div>
+      ${S.mode === 'drill' ? (ok
+        ? `<p class="requeue">✓ Cleared — ${S.cleared.size} of ${S.toClear} done.</p>`
+        : '<p class="requeue">↻ This one comes back at the end. Get it right to clear it.</p>') : ''}
     </div>
     <button class="btn btn-primary next-btn" type="button">${isLast ? 'See my results' : 'Next card'} <span aria-hidden="true">↑</span></button>
     <p class="swipe-hint">swipe up · scroll · or press Enter</p>`;
@@ -266,11 +288,18 @@ function showFeedback(card, { ok, title, html, pts }) {
   });
 }
 
-function record(card, q, ok, given, expected) {
+function record(card, q, ok, given, expected, note = '') {
   S.answered = true;
   card.classList.add('answered');
-  S.results.push({ q, ok, given, expected });
+  S.results.push({ q, ok, given, expected, note });
   state.seen[q.id] = (state.seen[q.id] || 0) + 1;
+  state.lastSeen[q.id] = state.sessionNo;
+  if (ok) delete state.missed[q.id];
+  else state.missed[q.id] = { count: (state.missed[q.id]?.count || 0) + 1, at: Date.now() };
+  if (S.mode === 'drill') {
+    if (ok) S.cleared.add(q.id);
+    else S.questions.push(prepare(q.src, q.type)); // back of the queue until it is right
+  }
   let pts = 0;
   if (ok) {
     S.streak++;
@@ -421,7 +450,9 @@ function cardJY(q) {
 
     const pts = record(card, q, res.pass,
       `${verdict ? 'Correct' : 'Incorrect'} — “${ta.value.trim()}”`,
-      `${q.correct ? 'Correct' : 'Incorrect'} — ${q.model}`);
+      `The sentence is ${q.correct ? 'correct' : 'incorrect'}.`,
+      res.pass ? '' : !res.verdictOk ? 'Wrong verdict'
+        : `Incomplete explanation — ${res.hits}/${res.total} key concepts (needed ${res.need})`);
 
     const title = res.pass ? 'Great explanation!'
       : !res.verdictOk ? `The sentence is actually ${q.correct ? 'correct' : 'incorrect'}`
@@ -489,13 +520,49 @@ function finish() {
   store.save(state);
 
   setHUD(false);
-  document.documentElement.style.setProperty('--glow', (acc / 100 * 0.8).toFixed(2));
-  S.recapEl = recapCard({ total, correct, acc, mistakes, sessionRank, newRanks });
+  const flawless = S.mode === 'daily' && !mistakes.length;
+  document.documentElement.style.setProperty('--glow', flawless ? '1' : (acc / 100 * 0.8).toFixed(2));
+  S.recapEl = S.mode === 'drill'
+    ? retryRecapCard({ attempts: total })
+    : recapCard({ total, correct, acc, mistakes, sessionRank, newRanks, flawless });
   mount(S.recapEl);
-  setTimeout(() => (newRanks.length ? sfx.unlock() : sfx.chime(3)), 650);
+  if (flawless) {
+    setTimeout(() => { sfx.unlock(); flash('good'); }, 650);
+    setTimeout(() => { sfx.milestone(); comboBurstText('25/25', 'Flawless Session'); }, 1500);
+  } else {
+    setTimeout(() => (newRanks.length || S.mode === 'drill' ? sfx.unlock() : sfx.chime(3)), 650);
+  }
 }
 
-function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
+function retryRecapCard({ attempts }) {
+  const n = S.toClear;
+  const card = el('article', 'card glass recap', `
+    <div class="card-body">
+      <p class="eyebrow">Retry loop complete</p>
+      <h1 class="recap-title">All ${n} missed question${n === 1 ? '' : 's'} cleared, ${escapeHTML(state.name)}.</h1>
+      <div class="stats">
+        <div class="stat"><b>${n}/${n}</b><span>Cleared</span></div>
+        <div class="stat"><b>${attempts}</b><span>Attempts</span></div>
+        <div class="stat"><b>${S.best}x</b><span>Best combo</span></div>
+        <div class="stat"><b>${S.score}</b><span>Score</span></div>
+      </div>
+      <p class="muted">${attempts === n ? 'Every one right on the first retry — great recovery.' : `${attempts - n} extra attempt${attempts - n === 1 ? '' : 's'} needed — nice persistence. Every missed question is now cleared.`}</p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-act="new">New 25-card session</button>
+        <button class="btn" type="button" data-act="essay">Essay Practice</button>
+      </div>
+    </div>`);
+  card.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act || busy) return;
+    sfx.click();
+    if (act === 'new') startDaily();
+    if (act === 'essay') openEssayMode();
+  });
+  return card;
+}
+
+function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks, flawless }) {
   const isDaily = S.mode === 'daily';
   const rankIdx = sessionRank ? RANKS.indexOf(sessionRank) : -1;
   const isNew = sessionRank && newRanks.includes(sessionRank);
@@ -503,7 +570,7 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
   const goals = [
     { done: d.sessions >= 1, label: 'Finish a 25-card session' },
     { done: d.bestAcc >= 80, label: 'Reach 80% accuracy' },
-    { done: d.drillDone || d.perfect, label: d.perfect && !d.drillDone ? 'Mistake Drill — nothing to fix today' : 'Clear a Mistake Drill' }
+    { done: d.drillDone || d.perfect, label: d.perfect && !d.drillDone ? 'Missed questions — nothing to fix today' : 'Clear your missed questions' }
   ];
   const goalsDone = goals.filter((g) => g.done).length;
   const streak = effectiveDayStreak();
@@ -511,7 +578,22 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
   const card = el('article', 'card glass recap', `
     <div class="card-body">
       <p class="eyebrow">${isDaily ? 'Session complete' : 'Mistake Drill complete'}</p>
-      <h1 class="recap-title">${acc >= 80 ? 'Brilliant' : acc >= 55 ? 'Well done' : 'Good effort'}, ${escapeHTML(state.name)}.</h1>
+      <h1 class="recap-title">${flawless ? 'Flawless' : acc >= 80 ? 'Brilliant' : acc >= 55 ? 'Well done' : 'Good effort'}, ${escapeHTML(state.name)}.</h1>
+
+      ${flawless ? `
+      <div class="flawless" role="status">
+        <div class="flawless-medal" aria-hidden="true"><span>25</span><small>/25</small></div>
+        <div>
+          <small>Perfect score</small>
+          <strong>Flawless Session</strong>
+          <em>Every answer right. Nothing to review.</em>
+        </div>
+      </div>` : ''}
+
+      ${mistakes.length ? `
+      <div class="actions top">
+        <button class="btn btn-primary practice-btn" type="button" data-act="drill">Practice Missed Questions Now <span class="pill-n">${mistakes.length}</span></button>
+      </div>` : ''}
 
       ${sessionRank ? `
       <div class="rank-hero ${isNew ? 'new' : ''}">
@@ -538,10 +620,12 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
         </ul>
       </section>
 
+      ${mistakes.length ? `
       <section class="panel">
-        <div class="panel-head"><h3>Review your mistakes</h3><span class="pill">${mistakes.length}</span></div>
-        ${mistakes.length ? mistakes.map((r) => mistakeHTML(r)).join('') : '<p class="muted">Flawless — nothing to review. Every rule landed.</p>'}
-      </section>
+        <div class="panel-head"><h3>Review Mistakes</h3><span class="pill">${mistakes.length}</span></div>
+        <p class="muted">What you answered, the correct answer and why. Then clear them all in the retry loop.</p>
+        ${mistakes.map((r) => mistakeHTML(r)).join('')}
+      </section>` : ''}
 
       <section class="panel">
         <div class="panel-head"><h3>Rank Ladder</h3><span class="pill">${state.ranks.length}/${RANKS.length}</span></div>
@@ -557,7 +641,7 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
       </section>
 
       <div class="actions">
-        ${mistakes.length ? `<button class="btn btn-primary" type="button" data-act="drill">Start Mistake Drill (${mistakes.length})</button>` : ''}
+        ${mistakes.length ? `<button class="btn btn-primary" type="button" data-act="drill">Practice Missed Questions Now (${mistakes.length})</button>` : ''}
         <button class="btn ${mistakes.length ? '' : 'btn-primary'}" type="button" data-act="new">New 25-card session</button>
         <button class="btn" type="button" data-act="essay">Essay Practice</button>
       </div>
@@ -571,7 +655,7 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act || busy) return;
     sfx.click();
-    if (act === 'drill') startSession(buildDrill(mistakes.map((r) => r.q)), 'drill');
+    if (act === 'drill') startRetry(mistakes.map((r) => r.q));
     if (act === 'new') startDaily();
     if (act === 'essay') openEssayMode();
     if (act === 'rename') renderOnboarding(state.name);
@@ -586,13 +670,15 @@ function recapCard({ total, correct, acc, mistakes, sessionRank, newRanks }) {
 function mistakeHTML(r) {
   const q = r.q;
   const prompt = q.type === 'mc' ? q.prompt : q.type === 'tf' ? q.statement : q.sentence;
-  const exp = q.type === 'jy' ? escapeHTML(q.model) : q.explanation;
+  const exp = q.type === 'jy' ? `<span class="lbl">Model</span>${escapeHTML(q.model)}` : q.explanation;
+  const given = r.given.length > 220 ? `${r.given.slice(0, 220)}…”` : r.given;
   return `
-    <details class="mistake">
+    <details class="mistake" open>
       <summary><span class="chip ghost">${TYPE_LABEL[q.type]}</span><span class="m-prompt">${blankify(prompt)}</span></summary>
       <div class="m-body">
-        <p><span class="lbl">You</span>${escapeHTML(r.given)}</p>
-        ${q.type === 'jy' ? '' : `<p><span class="lbl">Answer</span>${escapeHTML(r.expected)}</p>`}
+        <p class="m-you"><span class="lbl">You</span>${escapeHTML(given)}</p>
+        ${r.note ? `<p class="m-note">${escapeHTML(r.note)}</p>` : ''}
+        <p class="m-ans"><span class="lbl">Correct</span>${escapeHTML(r.expected)}</p>
         <p class="m-exp">${exp}</p>
       </div>
     </details>`;
@@ -666,6 +752,13 @@ function floatText(text) {
   const n = el('span', 'float-pts', text);
   els.floats.appendChild(n);
   setTimeout(() => n.remove(), 1000);
+}
+
+function comboBurstText(big, small) {
+  els.burst.innerHTML = `<b>${big}</b><span>${small}</span>`;
+  els.burst.classList.remove('on');
+  void els.burst.offsetWidth;
+  els.burst.classList.add('on');
 }
 
 function comboBurst(streak) {

@@ -4,7 +4,10 @@ const KEY = 'monoglass.v1';
 const defaults = () => ({
   name: '',
   sound: true,
-  seen: {},            // questionId -> times answered (used to keep sessions fresh)
+  seen: {},            // questionId -> times answered
+  lastSeen: {},        // questionId -> session number when last answered
+  missed: {},          // questionId -> { count, at } while a mistake is still open (cleared by a correct answer)
+  sessionNo: 0,        // daily sessions started
   ranks: [],           // unlocked rank ids
   stats: { sessions: 0, answered: 0, correct: 0, bestStreak: 0, bestScore: 0, bestAcc: 0 },
   daily: { date: '', sessions: 0, bestAcc: 0, drillDone: false, perfect: false },
@@ -34,6 +37,8 @@ export const store = {
         essay: { ...base.essay, ...(raw.essay || {}) },
         focus: { ...base.focus, ...(raw.focus || {}) },
         seen: { ...(raw.seen || {}) },
+        lastSeen: { ...(raw.lastSeen || {}) },
+        missed: { ...(raw.missed || {}) },
         ranks: Array.isArray(raw.ranks) ? raw.ranks : []
       };
     } catch { return base; }
