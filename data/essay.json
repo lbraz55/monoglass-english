@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "prompts": [
+    {
+      "id": "everyday-activities",
+      "topic": "Describe your everyday activities",
+      "instructions": "Write an essay of 15 to 30 lines describing your everyday activities. Read the two texts below for ideas and vocabulary, but use your own words and your own life. Try the Simple Present for routines, adverbs of frequency (always, usually, sometimes, never) and prepositions of time (in the morning, on Mondays, at 7 a.m.).",
+      "texts": [
+        {
+          "title": "Routines Shape Our Days",
+          "body": "Most people follow a routine, even if they do not notice it. A typical weekday often begins with an alarm clock, a quick shower and breakfast. Then comes the commute: some people take the bus or the subway, others drive or walk to work or school. During the day, we study, work, attend meetings and take short breaks. In the evening, many of us cook dinner, do household chores, help our family or relax with a book or a series. Routines are useful because they save energy: when simple tasks become habits, we have more time and focus for important goals."
+        },
+        {
+          "title": "Weekdays and Weekends",
+          "body": "Everyday activities are not the same for everyone. A nurse may start work at night, while a student usually wakes up early for class. Some people exercise before sunrise; others prefer to go to the gym after work. On weekends, the schedule often changes completely: people sleep in, visit relatives, meet friends, go shopping or simply rest at home. Small daily moments, like making coffee, walking the dog or chatting with a neighbor, can say a lot about who we are. Describing a routine is also describing priorities: what we do every day shows what we value."
+        }
+      ]
+    }
+  ]
+}
